@@ -1,9 +1,11 @@
 package com.adwait.aitrading.config;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -12,10 +14,12 @@ import org.springframework.security.web.authentication.www.BasicAuthenticationFi
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import java.util.List;
 
 @Configuration
+@EnableWebSecurity
 public class AppConfig {
 
     // Reads the property above; splits into a List<String>
@@ -23,11 +27,9 @@ public class AppConfig {
     private List<String> allowedOrigins;
 
     // NEW: inject the JwtConstant bean
-    private final JwtConstant jwtConstant;
-
-    // NEW: constructor injection
-    public AppConfig(JwtConstant jwtConstant) {
-        this.jwtConstant = jwtConstant;
+    private final JwtTokenValidator jwtTokenValidator;
+    public AppConfig(JwtTokenValidator jwtTokenValidator) {
+        this.jwtTokenValidator = jwtTokenValidator;
     }
 
     @Bean
@@ -43,7 +45,7 @@ public class AppConfig {
                         .anyRequest().permitAll()
                 )
                 // CHANGED: pass jwtConstant into the constructor
-                .addFilterBefore(new JwtTokenValidator(jwtConstant), BasicAuthenticationFilter.class)
+                .addFilterBefore(jwtTokenValidator, BasicAuthenticationFilter.class)
                 .csrf(csrf -> csrf
                         .ignoringRequestMatchers("/h2-console/**") // 2. Disable CSRF for H2
                         .disable()
@@ -57,6 +59,13 @@ public class AppConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()));
 
         return http.build();
+    }
+    // temporary: prints every registered URL and HTTP method to console when the app starts.
+    @Bean
+    public CommandLineRunner logEndpoints(RequestMappingHandlerMapping mapping) {
+        return args -> mapping.getHandlerMethods().forEach((info, method) ->
+                System.out.println(info.getMethodsCondition() + " " + info.getPathPatternsCondition())
+        );
     }
 
     private CorsConfigurationSource corsConfigurationSource() {
