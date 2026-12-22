@@ -1,0 +1,61 @@
+# CD = Continuous Delivery/Deployment
+# Runs when code lands on main (i.e. after you merge a PR).
+# Its job: build the Docker images and publish them to Docker Hub.
+name: CD - Build and push images
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  push-images:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{secrets.DOCKERHUB_USERNAME}}
+          password: ${{secrets.DOCKERHUB_TOKEN}}   # an access token, NOT your account password
+
+      - name: Build and push backend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: |
+            ${{secrets.DOCKERHUB_USERNAME}}/crypto-backend:latest
+            ${{secrets.DOCKERHUB_USERNAME}}/crypto-backend:${{github.sha}}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          # Vite bakes this into the bundle at build time. It is a public URL, not a secret
+          build-args: VITE_API_BASE_URL=${{vars.VITE_API_BASE_URL}}
+          tags: |
+            ${{secrets.DOCKERHUB_USERNAME}}/crypto-frontend:latest
+            ${{secrets.DOCKERHUB_USERNAME}}/crypto-frontend:${{github.sha}}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Optional: tell Render to pull the new backend image and redeploy.
+      # Create the hook in Render: service > Settings > Deploy Hook, save the URL as a secret.
+      # (GitHub doesn't allow `secrets` directly inside `if:`, so we pass it via env first.)
+      - name: Trigger Render redeploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+
+      # run: block executes a Bash shell script on the Ubuntu runner
+        run: |
+          if [ -n "$HOOK" ]; then                   # 1. Start the conditional check ("if HOOK is not empty...")
+            curl -fsS -X POST "$HOOK"
+          else
+            echo "No RENDER_DEPLOY_HOOK_URL set, skipping redeploy."
+          fi                                        # 4. End the if-block
