@@ -19,7 +19,7 @@ jobs:
         uses: docker/login-action@v3
         with:
           username: ${{secrets.DOCKERHUB_USERNAME}}
-          password: ${{secrets.DOCKERHUB_TOKEN}}   # an access token, NOT your account password
+          password: ${{secrets.DOCKERHUB_TOKEN}}   # It is an access token, NOT your account password
 
       - name: Build and push backend
         uses: docker/build-push-action@v6
