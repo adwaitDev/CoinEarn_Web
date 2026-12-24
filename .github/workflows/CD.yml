@@ -4,8 +4,10 @@
 name: CD - Build and push images
 
 on:
-  push:
-    branches: [main]
+# Configure Manual Trigger
+  # push:
+    # branches: [main]
+  workflow_dispatch:
 
 jobs:
   push-images:
