@@ -29,9 +29,9 @@ jobs:
           ./mvnw -B verify
         env:
           # Tests should run against H2 with dummy values, never real secrets.
-
           SPRING_PROFILES_ACTIVE: dev
-          # datasource comes from application-dev.properties -
+
+          # data is inside application-dev.properties, no need to fill here -
           # SPRING_DATASOURCE_URL:
           # SPRING_DATASOURCE_USERNAME: 
           # SPRING_DATASOURCE_PASSWORD:
@@ -46,6 +46,7 @@ jobs:
           SPRING_MAIL_PORT: ${{vars.SPRING_MAIL_PORT}}
           SPRING_MAIL_USERNAME: ${{secrets.SPRING_MAIL_USERNAME}}
           SPRING_MAIL_PASSWORD: ${{secrets.SPRING_MAIL_PASSWORD}}
+          PROD_CORS_ORIGINS: ${{vars.PROD_CORS_ORIGINS}}
 
   frontend:
     name: Frontend - lint and build
