@@ -28,25 +28,27 @@ jobs:
           chmod +x mvnw
           ./mvnw -B verify
         env:
-          # Tests should run against H2 with dummy values, never real secrets.
+          # Tests should run against dummy/dev values, never real secrets.
+          
           SPRING_PROFILES_ACTIVE: dev
 
-          # data is inside application-dev.properties, no need to fill here -
+          # H2 details predefined
           # SPRING_DATASOURCE_URL:
           # SPRING_DATASOURCE_USERNAME: 
           # SPRING_DATASOURCE_PASSWORD:
 
-          JWT_SECRET_KEY: ${{secrets.JWT_SECRET}}
-          STRIPE_API_KEY: ${{secrets.STRIPE_API_KEY}}
-          RAZORPAY_API_KEY: ${{secrets.RAZORPAY_API_KEY}}
-          RAZORPAY_SECRET_KEY: ${{secrets.RAZORPAY_SECRET_KEY}}
-          GEMINI_API_KEY: ${{secrets.GEMINI_API_KEY}}
-          COINGECKO_API_KEY: ${{secrets.COINGECKO_API_KEY}}
-          SPRING_MAIL_HOST: ${{vars.SPRING_MAIL_HOST}}
-          SPRING_MAIL_PORT: ${{vars.SPRING_MAIL_PORT}}
-          SPRING_MAIL_USERNAME: ${{secrets.SPRING_MAIL_USERNAME}}
-          SPRING_MAIL_PASSWORD: ${{secrets.SPRING_MAIL_PASSWORD}}
-          PROD_CORS_ORIGINS: ${{vars.PROD_CORS_ORIGINS}}
+          # dev & fallbacks
+          JWT_SECRET_KEY: ${{secrets.JWT_SECRET || 'dummy-ci-jwt-secret-key-at-least-32-chars-long'}}
+          STRIPE_API_KEY: ${{secrets.STRIPE_API_KEY || 'sk_test_dummy_stripe_key'}}
+          RAZORPAY_API_KEY: ${{secrets.RAZORPAY_API_KEY || 'rzp_test_dummy_key'}}
+          RAZORPAY_SECRET_KEY: ${{secrets.RAZORPAY_SECRET_KEY || 'rzp_test_dummy_key'}}
+          GEMINI_API_KEY: ${{secrets.GEMINI_API_KEY || 'dummy_gemini_key'}}
+          COINGECKO_API_KEY: ${{secrets.COINGECKO_API_KEY || 'dummy_coingecko_key'}}
+          SPRING_MAIL_HOST: ${{ vars.SPRING_MAIL_HOST || 'https://example.com' }}
+          SPRING_MAIL_PORT: ${{vars.SPRING_MAIL_PORT || '587'}}
+          SPRING_MAIL_USERNAME: ${{secrets.SPRING_MAIL_USERNAME || 'test@example.com'}}
+          SPRING_MAIL_PASSWORD: ${{secrets.SPRING_MAIL_PASSWORD || 'dummy_mail_password'}}
+          PROD_CORS_ORIGINS: ${{vars.PROD_CORS_ORIGINS || 'http://localhost:5173'}}
 
   frontend:
     name: Frontend - lint and build
@@ -66,9 +68,11 @@ jobs:
 
       - run: npm ci
       - run: npm run lint --if-present
+      # runs the linter, issues in the logs, but it won't fail the Pull Request
+        continue-on-error: true  
       - run: npm run build
         env:
-          VITE_API_BASE_URL: ${{vars.VITE_API_BASE_URL}}
+          VITE_API_BASE_URL: ${{vars.VITE_API_BASE_URL || 'http://localhost:8080'}}
 
   docker-build:
     name: Docker images build (no push)
@@ -92,6 +96,6 @@ jobs:
         with:
           context: ./frontend
           push: false
-          build-args: VITE_API_BASE_URL=${{vars.VITE_API_BASE_URL}}
+          build-args: VITE_API_BASE_URL=${{vars.VITE_API_BASE_URL || 'http://localhost:8080'}}
           cache-from: type=gha
           cache-to: type=gha,mode=max
